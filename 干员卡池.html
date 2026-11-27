@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>卫戍协议 · 干员卡池筛选</title>
 <meta name="author" content="铲铲铲铲哥">
-<meta name="version" content="v1.9.5">
+<meta name="version" content="v1.9.6">
 <meta name="description" content="按每局禁用的盟约词条筛选卫戍协议可用干员，按主/副盟约与阶数列出，并突出显示特质类型为持续叠加的干员。">
 <style>
   :root{
@@ -176,6 +176,16 @@
   .ov-chip:hover{background:#ddeaf7}
   .ov-chip.core{background:#e8f3ec;color:#2f6b46;border-color:#cfe4d6}
   .ov-chip.core:hover{background:#dcefe3}
+  /* 盟约胶囊上的「还能叠 / 全库」与状态色：被禁删除线、无可用加层变灰、有损失标黄 */
+  .ov-chip .cn{line-height:1.5}
+  .ov-chip .cnt{margin-left:4px;font-weight:800;color:#1f2a35;font-variant-numeric:tabular-nums}
+  .ov-chip .cnt-none{margin-left:4px;font-size:11px;color:var(--muted)}
+  .ov-chip.banned{background:#fbeceb;color:#a2544a;border-color:#ecd6d2}
+  .ov-chip.banned:hover{background:#f7e2e0}
+  .ov-chip.banned .cn{text-decoration:line-through}
+  .ov-chip.loss .cnt{color:#b0741a}
+  .ov-chip.zero{opacity:.55}
+  .ov-chip.zero .cnt{color:#a2544a}
   .ov-chip .ban-tag.cool{font-size:9.5px;line-height:1.5;padding:0 3px;margin-left:2px}
   /* 按本查看：阶数胶囊带本局可用张数 */
   .ov-chip.tier{background:#f2f5f8;color:#3d4a58;border-color:#dde4ec;font-variant-numeric:tabular-nums}
@@ -784,7 +794,7 @@
     <div class="help-pane" id="helpModal" hidden>
   <div class="modal-card help-card">
     <div class="modal-head">
-      <div class="modal-title"><h3 id="helpTitle">使用说明</h3><span class="ver-chip" id="verChip">v1.9.5</span></div>
+      <div class="modal-title"><h3 id="helpTitle">使用说明</h3><span class="ver-chip" id="verChip">v1.9.6</span></div>
       <button class="modal-close" id="helpClose" type="button" aria-label="关闭">×</button>
     </div>
     <div class="modal-body help-body">
@@ -797,7 +807,7 @@
       <section class="help-sec">
         <h4>页面分成三个分区</h4>
         <ul>
-          <li><b>卡池</b>：禁用栏 + 概览 + 表1~表5，也就是本工具的主体。概览里「可用干员 / 持续叠加」右边那排<b>被禁盟约叠层卡</b>按钮，点任意一个就能看这个盟约本局还有谁能给它加层（和「阵容推荐」页点胶囊是同一个浮窗）。</li>
+          <li><b>卡池</b>：禁用栏 + 概览 + 表1~表5，也就是本工具的主体。概览里<b>「盟约叠层卡 · 主」和「· 副」两排</b>把 25 个盟约全列了出来：被禁的带删除线、标「禁」（照样能点），每个胶囊右边的 <b>N/M</b> 是「本局还能给这个盟约加层的人 / 全库共几个」。所以 <b>3/5</b> 说明掉了 2 个、<b>0/7</b> 会整颗变灰说明这个盟约本局根本叠不动 —— 主盟约禁掉一批卡，连带把副盟约的加层来源打掉，看这里最直接。点任意一个就打开该盟约的叠层卡浮窗（和「阵容推荐」页点胶囊是同一个）。</li>
           <li><b>阵容推荐</b>：五阵容推荐表、全部盟约叠层卡入口、森空岛社区阵容列表。这里的干员名都<b>带头像</b>，方便一眼认人。</li>
           <li><b>说明</b>：就是当前这一页。三个分区之间随时切换，不需要先选完禁用。</li>
           <li>顶部禁用栏在三个分区里共用：无论你在哪一页，改禁制都会同步刷新。</li>
@@ -892,7 +902,7 @@
           <li>数据来源：<a class="help-link" href="https://prts.wiki/" target="_blank" rel="noopener noreferrer">PRTS 明日方舟中文维基（prts.wiki）</a>，干员信息据此整理为本地数据库与盟约交叉表。</li>
           <li>适用版本：对应本体 <b>2026.11.8</b> 更新的《卫戍协议：规程》；盟约、阶数与特质数据均取自该版本。</li>
           <li>数据版本：<b id="dataMeta">—</b>。本工具是单文件页面，表格与计算都在本地完成、不上传任何数据；<b>唯一会联网</b>的是「社区阵容」读取森空岛公开攻略列表，以及点击来源链接时的 prts.wiki。</li>
-          <li>工具版本 <b id="verMeta">v1.9.5</b> ｜ 作者 <b>铲铲铲铲哥</b>。</li>
+          <li>工具版本 <b id="verMeta">v1.9.6</b> ｜ 作者 <b>铲铲铲铲哥</b>。</li>
         </ul>
       </section>
 
@@ -1327,12 +1337,9 @@
     box.appendChild(statBlock("持续叠加", stacked, true));
     box.appendChild(el("span", "divider"));
 
-    /* 被禁盟约的叠层卡入口：与「阵容推荐」页点胶囊看的是同一个浮窗 */
-    var ov = el("span", "ov-stacks");
-    ov.appendChild(el("em", "ov-lead", "被禁盟约叠层卡"));
-    addOvChips(ov, state.bannedCore, "core", "主");
-    addOvChips(ov, state.bannedSub, "sub", "副");
-    box.appendChild(ov);
+    /* 盟约叠层卡入口：25 个盟约全列（被禁的带删除线，仍可点），数字＝本局还能加层 / 全库 */
+    box.appendChild(bondRow("盟约叠层卡 · 主", D.core, "core"));
+    box.appendChild(bondRow("盟约叠层卡 · 副", SUB_ALL, "sub"));
 
     /* 按本查看：每个阶一个按钮，数字是该阶本局可用张数 */
     var ovT = el("span", "ov-stacks tiers");
@@ -1471,15 +1478,46 @@
   }
 
   /* 概览里的盟约按钮：主盟约绿底、副盟约蓝底，点开该盟约的叠层卡浮窗 */
-  function addOvChips(host, list, cls, tag) {
+  /* 概览里的盟约胶囊：主盟约一行、副盟约一行，25 个全列
+     （被禁的带删除线＋「禁」角标，仍可点；数字＝本局还能给该盟约加层的人 / 全库） */
+  function bondRow(label, list, cls) {
+    var host = el("span", "ov-stacks");
+    host.appendChild(el("em", "ov-lead", label));
     (list || []).forEach(function (nm) {
-      var chip = el("button", "ov-chip " + cls, nm);
-      chip.type = "button";
-      chip.title = "「" + nm + "」" + covBanNote(nm) + "；点开看本局还有谁能给它加层";
-      chip.appendChild(el("span", "ban-tag cool", tag));
-      chip.addEventListener("click", function () { openStack(nm); });
-      host.appendChild(chip);
+      host.appendChild(ovBondChip(nm, cls));
     });
+    return host;
+  }
+
+  function stackStat(cov) {
+    var rows = stackRows(cov);
+    var ok = 0;
+    for (var i = 0; i < rows.length; i += 1) if (rows[i].ok) ok += 1;
+    return { ok: ok, total: rows.length };
+  }
+
+  function ovBondChip(nm, cls) {
+    var st = stackStat(nm);
+    var banned = state.bannedCore.indexOf(nm) >= 0 || state.bannedSub.indexOf(nm) >= 0;
+    var zero = st.total > 0 && st.ok === 0;
+    var loss = st.total > 0 && st.ok > 0 && st.ok < st.total;
+    var chip = el("button", "ov-chip " + cls
+      + (banned ? " banned" : "") + (zero ? " zero" : "") + (loss ? " loss" : ""));
+    chip.type = "button";
+    chip.title = "「" + nm + "」" + covBanNote(nm)
+      + (st.total
+        ? "；本局还能给它加层 " + st.ok + " / 全库 " + st.total + " 张"
+        : "；这个盟约没有专门加层的干员")
+      + "。点开看本局还有谁能给它加层";
+    chip.appendChild(el("span", "cn", nm));
+    if (st.total) {
+      chip.appendChild(el("b", "cnt", st.ok + "/" + st.total));
+    } else {
+      chip.appendChild(el("span", "cnt-none", "无加层卡"));
+    }
+    if (banned) chip.appendChild(el("span", "ban-tag cool", "禁"));
+    chip.addEventListener("click", function () { openStack(nm); });
+    return chip;
   }
 
   function statBlock(label, value, hi) {
@@ -2367,7 +2405,7 @@
   }
 
   /* 工具版本与作者（单处维护，改这里即可） */
-  var APP_VER = "v1.9.5";
+  var APP_VER = "v1.9.6";
   var APP_AUTHOR = "铲铲铲铲哥";
   /* 本工具对应的游戏本体与玩法版本 */
   var GAME_VER = "2026.11.8";
