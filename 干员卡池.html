@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>卫戍协议 · 干员卡池筛选</title>
 <meta name="author" content="铲铲铲铲哥">
-<meta name="version" content="v1.9.4">
+<meta name="version" content="v1.9.5">
 <meta name="description" content="按每局禁用的盟约词条筛选卫戍协议可用干员，按主/副盟约与阶数列出，并突出显示特质类型为持续叠加的干员。">
 <style>
   :root{
@@ -177,6 +177,36 @@
   .ov-chip.core{background:#e8f3ec;color:#2f6b46;border-color:#cfe4d6}
   .ov-chip.core:hover{background:#dcefe3}
   .ov-chip .ban-tag.cool{font-size:9.5px;line-height:1.5;padding:0 3px;margin-left:2px}
+  /* 按本查看：阶数胶囊带本局可用张数 */
+  .ov-chip.tier{background:#f2f5f8;color:#3d4a58;border-color:#dde4ec;font-variant-numeric:tabular-nums}
+  .ov-chip.tier:hover{background:#e7eef6}
+  .ov-chip.tier .cnt{margin-left:3px;font-weight:800;color:#1f2a35}
+  .ov-chip.tier.zero{opacity:.5}
+  /* 阶数浮窗 */
+  .tier-title-txt{font-size:15px;font-weight:700;color:var(--ink)}
+  .tier-total{margin-left:6px;font-size:12px;font-weight:400;color:var(--muted)}
+  .tier-grid{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
+  .tier-grid.dead{margin-top:10px}
+  .tier-card{
+    display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid #dfe7f1;
+    border-radius:10px;background:#fff;cursor:pointer;font:inherit;text-align:left;color:inherit;
+  }
+  .tier-card:hover{border-color:#9dc2ad;background:#f6faf7}
+  .tier-card .tc-main{display:inline-flex;flex-direction:column;gap:1px;line-height:1.35}
+  .tier-card .tc-name{font-weight:700;font-size:13px}
+  .tier-card .tc-name.is-stacked{font-weight:800}
+  .tier-card.is-terminator .tc-name{color:#a63d2e;font-weight:800}
+  .tier-card .tc-star{color:#c98a2e;font-weight:900;font-size:11px;margin-left:2px}
+  .tier-card .tc-sub{font-size:11px;color:#7b8ca1}
+  .tier-card.dead{background:#fbf1f0;border-color:#ecd6d2;cursor:default}
+  .tier-card.dead:hover{background:#fbf1f0;border-color:#ecd6d2}
+  .tier-card.dead .tc-name{color:#8a6a66}
+  .tier-card .tc-dead{font-size:11px;color:#a2544a;max-width:190px;line-height:1.3}
+  .tier-more{
+    padding:3px 11px;border-radius:999px;border:1px solid #d7e4f0;background:#f5f8fb;
+    color:#3c5a78;font-size:12px;cursor:pointer;font:inherit;
+  }
+  .tier-more:hover{background:#eaf1f8}
 
   /* ---------- 表格 ---------- */
   .table-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:10px;flex-wrap:wrap}
@@ -754,7 +784,7 @@
     <div class="help-pane" id="helpModal" hidden>
   <div class="modal-card help-card">
     <div class="modal-head">
-      <div class="modal-title"><h3 id="helpTitle">使用说明</h3><span class="ver-chip" id="verChip">v1.9.4</span></div>
+      <div class="modal-title"><h3 id="helpTitle">使用说明</h3><span class="ver-chip" id="verChip">v1.9.5</span></div>
       <button class="modal-close" id="helpClose" type="button" aria-label="关闭">×</button>
     </div>
     <div class="modal-body help-body">
@@ -792,6 +822,7 @@
           <li><b>表3 · 不可用 · 被禁主盟约 × 阶数</b>：横轴换成<b>本局被禁的 5 个主盟约</b>，只放「主盟约被全禁、因此出不了」的干员。落在哪一列，就是他被废掉的原因。</li>
           <li><b>表4 · 不可用 · 全部副盟约 × 阶数</b>：横轴是<b>全部 15 个副盟约</b>（本局被禁的那几列，列头加深并标「禁」），只放本局出不了的干员。重点看<b>没标「禁」的列</b>：如果那里面还有名字，说明这名干员<b>副盟约没被禁、但主盟约被全禁</b>，照样出不了 —— 这样每个没被禁的副盟约实际还剩多少张卡，一眼就清楚。</li>
           <li><b>表5 · 特质详情</b>：把当前所有可用干员按阶数列出，含主/副盟约、特质类型、特质（基础/精锐）与原型干员。<b>默认折叠</b>，点标题栏展开。</li>
+        <li><b>按本查看</b>：概览行上的 <b>Ⅰ 10 · Ⅱ 14 · Ⅲ 15 …</b> 那排按钮，数字是<b>该阶本局可用张数</b>。点开就是这一阶的<b>全部卡</b>（头像、名字、盟约、终端 ◆ / 持续叠加 ★），点任意一张直接看它的特质与技能；底部还有一行「<b>本局出不了 N 张</b>」，展开能看到这阶被卡掉的人和卡在哪个盟约。它的用处是：不想横着扫六张表时，直接看「我这局Ⅵ 阶能上谁」。</li>
         </ul>
         <p class="help-note">表1、表2 的行底色是<b>阶数颜色</b>（Ⅰ 浅灰 → Ⅵ 杏橙，与交叉表同一套）；表3、表4 用同阶色<b>降饱和的暖调版</b>，一眼就能看出「这些卡出不了」。主盟约被全禁的干员会同时出现在表3 和表4；只是副盟约被全禁的，只出现在表4 标着「禁」的列里。</p>
       </section>
@@ -861,7 +892,7 @@
           <li>数据来源：<a class="help-link" href="https://prts.wiki/" target="_blank" rel="noopener noreferrer">PRTS 明日方舟中文维基（prts.wiki）</a>，干员信息据此整理为本地数据库与盟约交叉表。</li>
           <li>适用版本：对应本体 <b>2026.11.8</b> 更新的《卫戍协议：规程》；盟约、阶数与特质数据均取自该版本。</li>
           <li>数据版本：<b id="dataMeta">—</b>。本工具是单文件页面，表格与计算都在本地完成、不上传任何数据；<b>唯一会联网</b>的是「社区阵容」读取森空岛公开攻略列表，以及点击来源链接时的 prts.wiki。</li>
-          <li>工具版本 <b id="verMeta">v1.9.4</b> ｜ 作者 <b>铲铲铲铲哥</b>。</li>
+          <li>工具版本 <b id="verMeta">v1.9.5</b> ｜ 作者 <b>铲铲铲铲哥</b>。</li>
         </ul>
       </section>
 
@@ -901,6 +932,16 @@
       </div>
     </div>
     <div class="modal-body" id="stackBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="tierModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tierTitle">
+    <div class="modal-head">
+      <div class="modal-title"><h3 id="tierTitle">某一阶的卡池</h3></div>
+      <button class="modal-close" id="tierClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body" id="tierBody"></div>
   </div>
 </div>
 
@@ -1292,6 +1333,141 @@
     addOvChips(ov, state.bannedCore, "core", "主");
     addOvChips(ov, state.bannedSub, "sub", "副");
     box.appendChild(ov);
+
+    /* 按本查看：每个阶一个按钮，数字是该阶本局可用张数 */
+    var ovT = el("span", "ov-stacks tiers");
+    ovT.appendChild(el("em", "ov-lead", "按本查看"));
+    addTierChips(ovT);
+    box.appendChild(ovT);
+  }
+
+  /* 概览里的阶数按钮：一键看这一阶本局能上谁 */
+  function addTierChips(host) {
+    var avail = availableOps();
+    for (var t = 1; t <= TIERS.length; t += 1) {
+      var n = 0;
+      for (var i = 0; i < avail.length; i += 1) if (avail[i].tier === t) n += 1;
+      var chip = el("button", "ov-chip tier" + (n ? "" : " zero"), tierLabel(t));
+      chip.type = "button";
+      chip.title = tierLabel(t) + " 阶：本局可用 " + n + " 张 / 全库 " + tierTotal(t) + " 张；点开看这一阶的全部卡";
+      chip.appendChild(el("b", "cnt", String(n)));
+      chip.setAttribute("data-tier", String(t));
+      chip.addEventListener("click", onTierChip);
+      host.appendChild(chip);
+    }
+  }
+
+  function onTierChip() {
+    openTier(Number(this.getAttribute("data-tier")));
+  }
+
+  function tierTotal(t) {
+    var n = 0;
+    for (var i = 0; i < OPS.length; i += 1) if (OPS[i].tier === t) n += 1;
+    return n;
+  }
+
+  function tierOps(t) {
+    return availableOps().filter(function (o) { return o.tier === t; });
+  }
+
+  function tierDeadOps(t) {
+    return bannedOps().filter(function (o) { return o.tier === t; });
+  }
+
+  var tierNow = 1;
+  var tierDeadOpen = false;
+
+  function deadWhy(op) {
+    if (op.core.length) return "主盟约被全禁（" + op.core.join("、") + "）";
+    return "副盟约被全禁（" + op.add.join("、") + "）";
+  }
+
+  function openTier(t) {
+    var tm = $("tierModal");
+    if (!tm) return;
+    tierNow = t;
+    tierDeadOpen = false;
+    if (!modal.hidden) closeModal();
+    if (helpModal && !helpModal.hidden) closeHelp();
+    var sm = $("stackModal");
+    if (sm && !sm.hidden) closeStack();
+    renderTier();
+    tm.hidden = false;
+    document.body.style.overflow = "hidden";
+    var c = $("tierClose");
+    if (c && c.focus) c.focus();
+  }
+
+  function closeTier() {
+    var tm = $("tierModal");
+    if (!tm || tm.hidden) return;
+    tm.hidden = true;
+    document.body.style.overflow = "";
+  }
+
+  function renderTier() {
+    var title = $("tierTitle");
+    var body = $("tierBody");
+    if (!title || !body) return;
+    var list = tierOps(tierNow);
+    var dead = tierDeadOps(tierNow);
+
+    title.textContent = "";
+    title.appendChild(el("span", "tier-chip t" + tierNow, tierLabel(tierNow)));
+    title.appendChild(el("span", "tier-title-txt", " 阶 · 本局可用 " + list.length + " 张"));
+    title.appendChild(el("span", "tier-total", "全库 " + tierTotal(tierNow) + " 张"));
+
+    body.textContent = "";
+    body.appendChild(el("p", "stack-sub",
+      "◆ 终端输出（红名） · ★ 持续叠加 · 点任意一张看它的特质与技能详情"));
+
+    if (!list.length) {
+      body.appendChild(el("p", "cm-empty", "这一阶本局一张都上不了。"));
+    } else {
+      var grid = el("div", "tier-grid");
+      for (var i = 0; i < list.length; i += 1) grid.appendChild(tierCard(list[i], false));
+      body.appendChild(grid);
+    }
+
+    if (dead.length) {
+      var btn = el("button", "tier-more",
+        (tierDeadOpen ? "收起出不了的 " : "本局出不了 ") + dead.length + " 张 " + (tierDeadOpen ? "▴" : "▾"));
+      btn.type = "button";
+      btn.addEventListener("click", function () { tierDeadOpen = !tierDeadOpen; renderTier(); });
+      body.appendChild(btn);
+      if (tierDeadOpen) {
+        var dl = el("div", "tier-grid dead");
+        for (var j = 0; j < dead.length; j += 1) dl.appendChild(tierCard(dead[j], true));
+        body.appendChild(dl);
+      }
+    }
+  }
+
+  function tierCard(op, dead) {
+    var term = !!TERMINAL[op.name];
+    var card = el(dead ? "div" : "button",
+      "tier-card" + (dead ? " dead" : "") + (term ? " is-terminator" : ""));
+    if (!dead) card.type = "button";
+    card.title = op.name + " · " + op.type + (term ? " · 终端输出" : "") + (dead ? " · 本局出不了" : "");
+    card.appendChild(avatarEl(op.name, "lg"));
+
+    var mid = el("span", "tc-main");
+    mid.appendChild(el("span", "tc-name" + (op.type === "持续叠加" ? " is-stacked" : ""), op.name));
+    if (term) mid.appendChild(termMark());
+    if (op.type === "持续叠加") mid.appendChild(el("span", "tc-star", "★"));
+    var parts = [];
+    if (op.core.length) parts.push(op.core.join("、"));
+    if (op.add.length) parts.push(op.add.join("、"));
+    mid.appendChild(el("span", "tc-sub", parts.join(" ／ ") || "无盟约"));
+    card.appendChild(mid);
+
+    if (dead) {
+      card.appendChild(el("span", "tc-dead", deadWhy(op)));
+    } else {
+      card.addEventListener("click", function () { closeTier(); openModal(op.name); });
+    }
+    return card;
   }
 
   /* 概览里的盟约按钮：主盟约绿底、副盟约蓝底，点开该盟约的叠层卡浮窗 */
@@ -2062,6 +2238,8 @@
     stackCov = cov;
     stackStart = 0;
     if (!modal.hidden) closeModal();
+    var tm = $("tierModal");
+    if (tm && !tm.hidden) closeTier();
     if (helpModal && !helpModal.hidden) closeHelp();
     renderStack();
     sm.hidden = false;
@@ -2189,7 +2367,7 @@
   }
 
   /* 工具版本与作者（单处维护，改这里即可） */
-  var APP_VER = "v1.9.4";
+  var APP_VER = "v1.9.5";
   var APP_AUTHOR = "铲铲铲铲哥";
   /* 本工具对应的游戏本体与玩法版本 */
   var GAME_VER = "2026.11.8";
@@ -2316,6 +2494,13 @@
     }
   })();
 
+  (function bindTier() {
+    var tm = $("tierModal");
+    if (tm) tm.addEventListener("click", function (e) { if (e.target === tm) closeTier(); });
+    var tc = $("tierClose");
+    if (tc) tc.addEventListener("click", closeTier);
+  })();
+
   $("btnHelp").addEventListener("click", openHelp);
   $("helpClose").addEventListener("click", closeHelp);
   $("helpGotIt").addEventListener("click", closeHelp);
@@ -2337,6 +2522,8 @@
 
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
+    var tm = $("tierModal");
+    if (tm && !tm.hidden) { closeTier(); return; }
     var sm = $("stackModal");
     if (sm && !sm.hidden) { closeStack(); return; }
     if (helpModal && !helpModal.hidden) { closeHelp(); return; }
