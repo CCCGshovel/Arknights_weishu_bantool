@@ -160,6 +160,37 @@ def load_bond_act() -> dict[str, int]:
     return act
 
 
+def load_strategies() -> list[dict]:
+    """读 skland 快照里的「队长策略」（61 条）：id / 名称 / 发起干员。
+
+    攻略列表接口单次上限 10 篇，前端靠 strategyId 当筛选桶把池子切开来多抓，
+    所以这里把 id 一并内嵌。
+    """
+    out: list[dict] = []
+    cache = ROOT / "tools" / "strategies_cache.json"
+    if cache.exists():
+        try:
+            for st in json.loads(cache.read_text(encoding="utf-8")):
+                if st.get("id") and st.get("name"):
+                    out.append({"id": st["id"], "name": st["name"], "who": st.get("who", "")})
+        except Exception:
+            pass
+    path = SKLAND_DIR / "garrison_resource.json"
+    if not path.exists():
+        return out
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        data = raw.get("data") or raw
+        for st in data.get("strategies") or []:
+            sid = (st.get("strategyId") or "").strip()
+            nm = (st.get("name") or "").strip()
+            if sid and nm:
+                out.append({"id": sid, "name": nm, "who": (st.get("initiatorName") or "").strip()})
+    except Exception as exc:  # pragma: no cover
+        print(f"  [warn] 读队长策略失败：{exc}")
+    return out
+
+
 def parse_stack_cell(cell: str, tier: int) -> list[dict]:
     """解析「干员<触发时机>+N/条件（每回合至多M）」形式的一格（可含多行多卡）。"""
     out = []
@@ -265,6 +296,7 @@ def main() -> int:
     cids, bond_names, bond_act = load_skland_meta()
     stacks = load_stacks()
     avatars = load_avatars()
+    strategies = load_strategies()
 
     # 兜底：lineup/ 快照在分支上、主分支重建时读不到，就沿用上一版内嵌数据
     if not (cids and bond_names and stacks and avatars):
@@ -281,6 +313,8 @@ def main() -> int:
             avatars = dict(prev.get("avatars") or {})
         if not bond_act:
             bond_act = dict(prev.get("bondAct") or {})
+        if not strategies:
+            strategies = list(prev.get("strategies") or [])
     if not bond_act:
         bond_act = dict(BOND_ACT_FALLBACK)
 
@@ -353,6 +387,7 @@ def main() -> int:
         "subFree": SUB_FREE,
         "bondNames": bond_names,
         "bondAct": bond_act,
+        "strategies": strategies,
         "stacks": stacks,
         "avatars": avatars,
         "terminal": terminal,
@@ -392,6 +427,7 @@ def main() -> int:
     print(f"  加层表：{len(stacks)} 个盟约 / {stack_total} 条 | charId 缺失 {len(no_cid)}"
           + (f"（{no_cid[:6]}）" if no_cid else "")
           + f" | 盟约 ID 映射 {len(bond_names)} 条 | 激活人数 {len(bond_act)} 条")
+    print(f"  队长策略（攻略筛选桶）：{len(strategies)} 条")
     no_av = [r["name"] for r in records if not avatars.get(r["name"])]
     print(f"  头像：{len(records) - len(no_av)}/{len(records)} 张 | base64 合计 "
           f"{sum(len(v) for v in avatars.values()) / 1024:.0f} KB"

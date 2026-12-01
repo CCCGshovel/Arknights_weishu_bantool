@@ -1,0 +1,307 @@
+[
+ {
+  "id": "band_amiya",
+  "name": "众志合一",
+  "who": "阿米娅"
+ },
+ {
+  "id": "band_sarkazb",
+  "name": "坚不可摧",
+  "who": "歌利亚"
+ },
+ {
+  "id": "band_emperor",
+  "name": "加急调派",
+  "who": "大帝"
+ },
+ {
+  "id": "band_qalaisa",
+  "name": "食腐之蝶",
+  "who": "卡莱莎"
+ },
+ {
+  "id": "band_ioleta",
+  "name": "统御号令",
+  "who": "伊奥莱塔·罗素"
+ },
+ {
+  "id": "band_survive",
+  "name": "意志鼓舞",
+  "who": "百炼嘉维尔"
+ },
+ {
+  "id": "band_price",
+  "name": "内部货源",
+  "who": "天空盒"
+ },
+ {
+  "id": "band_transfer",
+  "name": "纸片替身",
+  "who": "风丸"
+ },
+ {
+  "id": "band_dance",
+  "name": "溃心领域",
+  "who": "妮芙"
+ },
+ {
+  "id": "band_copy",
+  "name": "幻画为真",
+  "who": "夕"
+ },
+ {
+  "id": "band_jenga",
+  "name": "条文修正",
+  "who": "但书"
+ },
+ {
+  "id": "band_evolve",
+  "name": "全场聚焦",
+  "who": "大嘴莫布"
+ },
+ {
+  "id": "band_jesica",
+  "name": "集结指示",
+  "who": "杰西卡"
+ },
+ {
+  "id": "band_takecare",
+  "name": "重点监护",
+  "who": "华法琳"
+ },
+ {
+  "id": "band_shield",
+  "name": "药枚实验",
+  "who": "桑葚"
+ },
+ {
+  "id": "band_smith",
+  "name": "全力熔铸",
+  "who": "奥达"
+ },
+ {
+  "id": "band_weakness",
+  "name": "以己之长",
+  "who": "陈"
+ },
+ {
+  "id": "band_lmlee",
+  "name": "得闲饮茶",
+  "who": "老鲤"
+ },
+ {
+  "id": "band_fang",
+  "name": "协力共进",
+  "who": "芬"
+ },
+ {
+  "id": "band_amedic",
+  "name": "外勤医疗",
+  "who": "Touch"
+ },
+ {
+  "id": "band_mech",
+  "name": "暴躁铁皮",
+  "who": "森蚺"
+ },
+ {
+  "id": "band_treasure",
+  "name": "宝藏探机",
+  "who": "寻宝人"
+ },
+ {
+  "id": "band_upgrade",
+  "name": "至纯凝结",
+  "who": "缪尔赛思"
+ },
+ {
+  "id": "band_breakaway",
+  "name": "消解空间",
+  "who": "Misery"
+ },
+ {
+  "id": "band_damaztic",
+  "name": "变形同构",
+  "who": "“变形者集群”"
+ },
+ {
+  "id": "band_fund",
+  "name": "私募基金",
+  "who": "小贾斯汀"
+ },
+ {
+  "id": "band_gain",
+  "name": "御守之力",
+  "who": "铃兰"
+ },
+ {
+  "id": "band_prepfin",
+  "name": "强制休整",
+  "who": "苏苏洛"
+ },
+ {
+  "id": "band_mess",
+  "name": "不稳定要素",
+  "who": "昆图斯"
+ },
+ {
+  "id": "band_protect",
+  "name": "献身护卫",
+  "who": "信仰搅拌机"
+ },
+ {
+  "id": "band_random",
+  "name": "好多委托！",
+  "who": "“追随者们”"
+ },
+ {
+  "id": "band_cannot",
+  "name": "利滚利",
+  "who": "坎诺特"
+ },
+ {
+  "id": "band_ducklord",
+  "name": "“神秘顾客”",
+  "who": "鸭爵"
+ },
+ {
+  "id": "band_rich",
+  "name": "最佳品味",
+  "who": "琳琅诗怀雅"
+ },
+ {
+  "id": "band_substitute",
+  "name": "替身娃娃",
+  "who": "巫恋"
+ },
+ {
+  "id": "band_sell",
+  "name": "东之极道",
+  "who": "三船光平"
+ },
+ {
+  "id": "band_support",
+  "name": "人才锁定",
+  "who": "雅拉"
+ },
+ {
+  "id": "band_high",
+  "name": "专享情报",
+  "who": "渡桥"
+ },
+ {
+  "id": "band_equipment",
+  "name": "精巧设计",
+  "who": "Mechanist"
+ },
+ {
+  "id": "band_pudd",
+  "name": "电气化！",
+  "who": "布丁"
+ },
+ {
+  "id": "band_closeout",
+  "name": "打包速递",
+  "who": "拜松"
+ },
+ {
+  "id": "band_pith",
+  "name": "优等生",
+  "who": "Pith"
+ },
+ {
+  "id": "band_limit",
+  "name": "正直教官",
+  "who": "坚雷"
+ },
+ {
+  "id": "band_bonus",
+  "name": "二重奏",
+  "who": "复奏"
+ },
+ {
+  "id": "band_yan2",
+  "name": "黑白相易",
+  "who": "望"
+ },
+ {
+  "id": "band_yan",
+  "name": "广交豪杰",
+  "who": "杜遥夜"
+ },
+ {
+  "id": "band_sargon",
+  "name": "沙洲梦魇",
+  "who": "娜仁图亚"
+ },
+ {
+  "id": "band_pepe",
+  "name": "博学多通",
+  "who": "佩佩"
+ },
+ {
+  "id": "band_victoria",
+  "name": "自发制造",
+  "who": "洛洛"
+ },
+ {
+  "id": "band_harold",
+  "name": "人才盲盒",
+  "who": "哈洛德"
+ },
+ {
+  "id": "band_egir",
+  "name": "猎人战法",
+  "who": "歌蕾蒂娅"
+ },
+ {
+  "id": "band_clementia",
+  "name": "崇高牺牲",
+  "who": "克莱门莎"
+ },
+ {
+  "id": "band_kazimier",
+  "name": "骑士团长",
+  "who": "焰尾"
+ },
+ {
+  "id": "band_mlynar",
+  "name": "业务指标",
+  "who": "玛恩纳"
+ },
+ {
+  "id": "band_kjerag2",
+  "name": "不融信念",
+  "who": "耶拉"
+ },
+ {
+  "id": "band_kjerag",
+  "name": "雪域礼赠",
+  "who": "休露丝"
+ },
+ {
+  "id": "band_siracusa",
+  "name": "量体裁衣",
+  "who": "裁度"
+ },
+ {
+  "id": "band_bond",
+  "name": "团伙行动",
+  "who": "贾维"
+ },
+ {
+  "id": "band_lethania",
+  "name": "流动乐章",
+  "who": "车尔尼"
+ },
+ {
+  "id": "band_ursus",
+  "name": "无惧风雪",
+  "who": "怒潮凛冬"
+ },
+ {
+  "id": "band_iberia",
+  "name": "出航时刻",
+  "who": "引星棘刺"
+ }
+]
