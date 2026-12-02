@@ -1,0 +1,30 @@
+{
+  "region": "CN",
+  "versions": [
+    {
+      "key": "CN-act3autochess-V3_1",
+      "label": "V3_1（旧库快照 · 由内嵌数据导出）",
+      "region": "CN",
+      "seasonId": "act3autochess",
+      "versionId": "V3_1",
+      "fetchedAt": "2026-12-01 00:00",
+      "operators": 143,
+      "bytes": 70340,
+      "origin": "bootstrap"
+    },
+    {
+      "key": "CN-act3autochess-V3_1_1",
+      "label": "V3_1_1（序列I）",
+      "region": "CN",
+      "seasonId": "act3autochess",
+      "versionId": "V3_1_1",
+      "phaseName": "序列I",
+      "fetchedAt": "2026-12-02 12:29",
+      "operators": 144,
+      "bytes": 82420,
+      "origin": "remote"
+    }
+  ],
+  "updatedAt": "2026-12-02 12:29",
+  "default": "CN-act3autochess-V3_1_1"
+}

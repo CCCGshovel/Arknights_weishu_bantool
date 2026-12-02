@@ -48,6 +48,32 @@ def names() -> list[str]:
         return [row["干员"].strip() for row in csv.DictReader(fh) if row.get("干员")]
 
 
+def names_from_library() -> list[str]:
+    """本地库里所有版本的干员名（新卡可能还没进 CSV）"""
+    lib = ROOT / "data" / "library"
+    idx = lib / "index.json"
+    out: list[str] = []
+    if not idx.exists():
+        return out
+    try:
+        versions = json.loads(idx.read_text(encoding="utf-8")).get("versions") or []
+    except Exception:
+        return out
+    for v in versions:
+        p = lib / "versions" / ("%s.json" % v.get("key"))
+        if not p.exists():
+            continue
+        try:
+            snap = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        for op in snap.get("operators") or []:
+            nm = (op.get("name") or "").strip()
+            if nm and nm not in out:
+                out.append(nm)
+    return out
+
+
 def thumbs(batch: list[str]) -> dict[str, str]:
     """一次问一批文件页，返回 {干员名: 64px缩略图URL}。"""
     titles = "|".join("文件:头像 %s.png" % n for n in batch)
@@ -80,6 +106,8 @@ def to_webp(raw: bytes) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true", help="忽略已有缓存，全部重抓")
+    ap.add_argument("--library", action="store_true", help="同时抓本地库里出现过、但 CSV 没有的干员")
+    ap.add_argument("--names", default="", help="额外要抓的干员名，逗号分隔")
     args = ap.parse_args()
 
     cache: dict[str, str] = {}
@@ -87,7 +115,16 @@ def main() -> int:
         cache = json.loads(OUT.read_text(encoding="utf-8"))
         print("缓存：%d 张" % len(cache))
 
-    todo = [n for n in names() if n not in cache]
+    wanted = names()
+    if args.library:
+        for nm in names_from_library():
+            if nm not in wanted:
+                wanted.append(nm)
+    for nm in (x.strip() for x in args.names.split(",")):
+        if nm and nm not in wanted:
+            wanted.append(nm)
+
+    todo = [n for n in wanted if n not in cache]
     if not todo:
         print("全部命中缓存，无需抓取")
         return 0

@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import datetime
 import json
@@ -52,9 +53,10 @@ TIER_ROMAN = {1: "Ⅰ", 2: "Ⅱ", 3: "Ⅲ", 4: "Ⅳ", 5: "Ⅴ", 6: "Ⅵ"}
 TERMINAL_TYPE = "作战能力"
 TERMINAL_EXTRA = ["塔露拉", "逻各斯"]
 # 用户 2026-11-12 定版：作战能力里这 13 张不算终端输出卡（偏功能/整备），删掉。
+# 2026-12-02 追加「极光」：新库里极光类型由「单次叠加」变为「作战能力」，会误进终端名单。
 TERMINAL_DROP = [
     "杰克", "角峰", "哈洛德", "星极", "瑰盐", "莎草", "历阵锐枪芬",
-    "盟约·辅助干员", "W", "山", "归溟幽灵鲨", "水月", "远牙",
+    "盟约·辅助干员", "W", "山", "归溟幽灵鲨", "水月", "远牙", "极光",
 ]
 
 BOND_ACT_FALLBACK = {
@@ -290,7 +292,144 @@ def load_avatars() -> dict[str, str]:
     return data if isinstance(data, dict) else {}
 
 
-def main() -> int:
+# ============ 本地库（data/library/）驱动 ============
+LIB_DIR = ROOT / "data" / "library"
+LIB_INDEX = LIB_DIR / "index.json"
+
+
+def load_library() -> dict | None:
+    """读 data/library/index.json + 各版本快照；没有库就返回 None（回退到 csv/xlsx 老流程）。"""
+    if not LIB_INDEX.exists():
+        return None
+    try:
+        idx = json.loads(LIB_INDEX.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    snaps = []
+    for v in idx.get("versions") or []:
+        p = LIB_DIR / "versions" / ("%s.json" % v.get("key"))
+        if not p.exists():
+            print(f"  [warn] 库清单里有 {v.get('key')}，但快照文件缺失，跳过")
+            continue
+        try:
+            snaps.append(json.loads(p.read_text(encoding="utf-8")))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"  [warn] 读取 {p.name} 失败：{exc}")
+    if not snaps:
+        return None
+    snaps.sort(key=lambda s: (s.get("fetchedAt") or "", s.get("key") or ""))
+    default = idx.get("default") or snaps[-1]["key"]
+    if default not in {s["key"] for s in snaps}:
+        default = snaps[-1]["key"]
+    return {"default": default, "versions": snaps}
+
+
+def terminal_of(ops: list[dict]) -> list[str]:
+    """终端输出卡：特质类型 + 手工补 + 手工删（逐版本按各自的特质类型重算）"""
+    names = [o["name"] for o in ops if o.get("type") == TERMINAL_TYPE]
+    have = {o["name"] for o in ops}
+    for nm in TERMINAL_EXTRA:
+        if nm in have and nm not in names:
+            names.append(nm)
+    return [n for n in names if n not in TERMINAL_DROP]
+
+
+def version_payload(snap: dict) -> dict:
+    """把库里的一份快照整理成页面用的版本对象（副盟约剔除绝技，终端名单按本版重算）"""
+    ops = snap.get("operators") or []
+    subs = [x for x in (snap.get("subAll") or SUB_ALL) if x != "绝技"]
+    for x in subs:
+        if x not in SUB_ALL:
+            print(f"  [warn] 版本 {snap.get('key')} 出现未知副盟约 {x!r}（页面列表未收录，仍会展示）")
+    return {
+        "key": snap["key"],
+        "label": snap.get("label") or snap["key"],
+        "fetchedAt": snap.get("fetchedAt") or "",
+        "meta": snap.get("meta") or {},
+        "core": list(snap.get("core") or CORE),
+        "subAll": subs,
+        "subBannable": list(subs),
+        "subFree": [],
+        "bondNames": snap.get("bondNames") or {},
+        "bondAct": snap.get("bondAct") or {},
+        "stacks": snap.get("stacks") or {},
+        "stacksFrom": snap.get("stacksFrom") or "",
+        "terminal": terminal_of(ops),
+        "strategies": snap.get("strategies") or [],
+        "operators": ops,
+    }
+
+
+def build_from_library(lib: dict, avatars: dict) -> dict:
+    versions = [version_payload(s) for s in lib["versions"]]
+    base = next(v for v in versions if v["key"] == lib["default"])
+    payload = {
+        "built": datetime.date.today().isoformat(),
+        "count": len(base["operators"]),
+        "tiers": [TIER_ROMAN[i] for i in range(1, 7)],
+        "core": base["core"],
+        "subAll": base["subAll"],
+        "subBannable": base["subBannable"],
+        "subFree": base["subFree"],
+        "bondNames": base["bondNames"],
+        "bondAct": base["bondAct"],
+        "strategies": base["strategies"],
+        "stacks": base["stacks"],
+        "terminal": base["terminal"],
+        "operators": base["operators"],
+        "avatars": {k: v for k, v in avatars.items()},
+        "versions": versions,
+        "default": base["key"],
+    }
+    return payload
+
+
+def write_payload(payload: dict) -> None:
+    """把 payload 注入 HTML 的数据段，并同步 index.html"""
+    blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    blob = blob.replace("<", "\\u003c")  # 防止意外闭合 script 标签
+
+    if not HTML_PATH.exists():
+        print(f"未找到 {HTML_PATH}，跳过注入；仅写出 _tmp/ops.json", file=sys.stderr)
+        (ROOT / "_tmp").mkdir(exist_ok=True)
+        (ROOT / "_tmp" / "ops.json").write_text(blob, encoding="utf-8")
+        return
+
+    html = HTML_PATH.read_text(encoding="utf-8")
+    i = html.find(DATA_START)
+    j = html.find(DATA_END)
+    if i < 0 or j < 0 or j < i:
+        raise SystemExit(f"{HTML_PATH.name} 缺少 {DATA_START} / {DATA_END} 标记")
+    new_html = (html[:i]
+                + DATA_START + SCRIPT_OPEN + blob + SCRIPT_CLOSE + DATA_END
+                + html[j + len(DATA_END):])
+    HTML_PATH.write_text(new_html, encoding="utf-8")
+    # 注入后同步 Pages 入口，避免 index.html 落后于本体
+    INDEX_PATH.write_bytes(HTML_PATH.read_bytes())
+
+
+def report_library(payload: dict) -> None:
+    versions = payload.get("versions") or []
+    print(f"注入完成（本地库驱动）：{len(versions)} 个版本，默认 {payload.get('default')}")
+    for v in versions:
+        ops = v["operators"]
+        by_tier: dict[int, int] = {}
+        for r in ops:
+            by_tier[r["tier"]] = by_tier.get(r["tier"], 0) + 1
+        stacked = sum(1 for r in ops if r.get("type") == "持续叠加")
+        miss = [r["name"] for r in ops if not payload.get("avatars", {}).get(r["name"])]
+        print(f"  {v['key']:<28} {len(ops):>3} 人 | 持续叠加 {stacked} | 终端 {len(v['terminal'])} | "
+              f"副盟约 {len(v['subAll'])} | 加层表 {len(v['stacks'])} 盟约"
+              f"{' (继承自 ' + v['stacksFrom'] + ')' if v.get('stacksFrom') else ''}"
+              f" | 分阶 " + " ".join(f"{TIER_ROMAN[t]}:{n}" for t, n in sorted(by_tier.items())))
+        if miss:
+            print(f"      缺头像 {len(miss)}：{'、'.join(miss[:8])}")
+    total = sum(len(v) for v in (payload.get("avatars") or {}).values())
+    print(f"  头像：{len(payload.get('avatars') or {})} 张 | base64 合计 {total / 1024:.0f} KB")
+
+
+def main_legacy() -> int:
+    """老流程：直接读 CSV + 交叉表 + 层数表（本地库 data/library/ 不存在时使用）"""
     csv_map = load_csv()
     cross_map = load_cross()
     cids, bond_names, bond_act = load_skland_meta()
@@ -393,27 +532,7 @@ def main() -> int:
         "terminal": terminal,
         "operators": records,
     }
-    blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    blob = blob.replace("<", "\\u003c")  # 防止意外闭合 script 标签
-
-    if not HTML_PATH.exists():
-        print(f"未找到 {HTML_PATH}，跳过注入；仅写出 _tmp/ops.json", file=sys.stderr)
-        (ROOT / "_tmp").mkdir(exist_ok=True)
-        (ROOT / "_tmp" / "ops.json").write_text(blob, encoding="utf-8")
-        return 0
-
-    html = HTML_PATH.read_text(encoding="utf-8")
-    i = html.find(DATA_START)
-    j = html.find(DATA_END)
-    if i < 0 or j < 0 or j < i:
-        print(f"{HTML_PATH.name} 缺少 {DATA_START} / {DATA_END} 标记", file=sys.stderr)
-        return 1
-    new_html = (html[:i]
-                + DATA_START + SCRIPT_OPEN + blob + SCRIPT_CLOSE + DATA_END
-                + html[j + len(DATA_END):])
-    HTML_PATH.write_text(new_html, encoding="utf-8")
-    # 注入后同步 Pages 入口，避免 index.html 落后于本体
-    INDEX_PATH.write_bytes(HTML_PATH.read_bytes())
+    write_payload(payload)
 
     # 统计自检
     by_tier = {}
@@ -434,6 +553,27 @@ def main() -> int:
           + (f" | 缺头像 {len(no_av)}（{no_av[:6]}）" if no_av else ""))
     print(f"  终端输出卡（{TERMINAL_TYPE} + 补 {len(TERMINAL_EXTRA)} - 删 {len(TERMINAL_DROP)}）："
           f"{len(terminal)} 张 | 补入 {TERMINAL_EXTRA}")
+    return 0
+
+
+def main() -> int:
+    """有本地库（data/library/）就走库，否则回退老流程。"""
+    ap = argparse.ArgumentParser(description="生成内嵌数据集")
+    ap.add_argument("--legacy", action="store_true", help="强制使用 CSV/xlsx 老流程")
+    args = ap.parse_args()
+
+    avatars = load_avatars()
+    if not avatars:
+        avatars = dict(load_prev_payload((ROOT / "干员卡池.html").read_text(encoding="utf-8")).get("avatars") or {})
+
+    lib = None if args.legacy else load_library()
+    if not lib:
+        print("（未发现 data/library/，回退 CSV + xlsx 老流程）")
+        return main_legacy()
+
+    payload = build_from_library(lib, avatars)
+    write_payload(payload)
+    report_library(payload)
     return 0
 
 
