@@ -334,6 +334,53 @@ def terminal_of(ops: list[dict]) -> list[str]:
     return [n for n in names if n not in TERMINAL_DROP]
 
 
+def load_stacks_lib(key: str) -> dict | None:
+    """读 data/library/stacks/<键>.json（由 tools/build_stacks.py 从 xlsx 解析而来）"""
+    if not key:
+        return None
+    p = LIB_DIR / "stacks" / ("%s.json" % key)
+    if not p.exists():
+        return None
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"  [warn] 读取加层表 {p.name} 失败：{exc}")
+        return None
+
+
+def stacks_meta_of(obj: dict) -> dict:
+    """加层表的溯源信息（页面据此写明来自哪个文件、何时生成）"""
+    src = obj.get("source") or {}
+    return {
+        "key": obj.get("key") or "",
+        "label": obj.get("label") or "盟约加层表",
+        "file": src.get("file") or "",
+        "mtime": src.get("mtime") or "",
+        "sha256": (src.get("sha256") or "")[:12],
+        "generatedAt": obj.get("generatedAt") or "",
+        "covenants": obj.get("covenants") or 0,
+        "entries": obj.get("entries") or 0,
+    }
+
+
+def load_latest_stacks_lib() -> dict | None:
+    """库内最新的加层表文件（快照里指向旧版本键/embedded 时兜底用）"""
+    d = LIB_DIR / "stacks"
+    if not d.exists():
+        return None
+    best = None
+    for p in d.glob("*.json"):
+        try:
+            obj = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not obj.get("stacks"):
+            continue
+        if best is None or (obj.get("generatedAt") or "") > (best.get("generatedAt") or ""):
+            best = obj
+    return best
+
+
 def version_payload(snap: dict) -> dict:
     """把库里的一份快照整理成页面用的版本对象（副盟约剔除绝技，终端名单按本版重算）"""
     ops = snap.get("operators") or []
@@ -341,6 +388,17 @@ def version_payload(snap: dict) -> dict:
     for x in subs:
         if x not in SUB_ALL:
             print(f"  [warn] 版本 {snap.get('key')} 出现未知副盟约 {x!r}（页面列表未收录，仍会展示）")
+
+    stack_obj = load_stacks_lib(snap.get("stacksFrom") or "")
+    if stack_obj is None:
+        stack_obj = load_latest_stacks_lib()
+    if stack_obj:
+        stacks = stack_obj.get("stacks") or {}
+        smeta = stacks_meta_of(stack_obj)
+    else:
+        stacks = snap.get("stacks") or {}
+        smeta = {}
+
     return {
         "key": snap["key"],
         "label": snap.get("label") or snap["key"],
@@ -352,8 +410,9 @@ def version_payload(snap: dict) -> dict:
         "subFree": [],
         "bondNames": snap.get("bondNames") or {},
         "bondAct": snap.get("bondAct") or {},
-        "stacks": snap.get("stacks") or {},
-        "stacksFrom": snap.get("stacksFrom") or "",
+        "stacks": stacks,
+        "stacksFrom": smeta.get("key") or snap.get("stacksFrom") or "",
+        "stacksMeta": smeta,
         "terminal": terminal_of(ops),
         "strategies": snap.get("strategies") or [],
         "operators": ops,
@@ -375,6 +434,7 @@ def build_from_library(lib: dict, avatars: dict) -> dict:
         "bondAct": base["bondAct"],
         "strategies": base["strategies"],
         "stacks": base["stacks"],
+        "stacksMeta": base.get("stacksMeta") or {},
         "terminal": base["terminal"],
         "operators": base["operators"],
         "avatars": {k: v for k, v in avatars.items()},
@@ -418,9 +478,16 @@ def report_library(payload: dict) -> None:
             by_tier[r["tier"]] = by_tier.get(r["tier"], 0) + 1
         stacked = sum(1 for r in ops if r.get("type") == "持续叠加")
         miss = [r["name"] for r in ops if not payload.get("avatars", {}).get(r["name"])]
+        sm = v.get("stacksMeta") or {}
+        if sm:
+            stk = (f"加层表 {sm.get('covenants')} 盟约/{sm.get('entries')} 条"
+                   f"（{sm.get('file')} {sm.get('sha256')}，{sm.get('generatedAt')}）")
+        elif v.get("stacksFrom"):
+            stk = f"加层表沿用 {v['stacksFrom']}"
+        else:
+            stk = f"加层表 {len(v['stacks'])} 盟约"
         print(f"  {v['key']:<28} {len(ops):>3} 人 | 持续叠加 {stacked} | 终端 {len(v['terminal'])} | "
-              f"副盟约 {len(v['subAll'])} | 加层表 {len(v['stacks'])} 盟约"
-              f"{' (继承自 ' + v['stacksFrom'] + ')' if v.get('stacksFrom') else ''}"
+              f"副盟约 {len(v['subAll'])} | {stk}"
               f" | 分阶 " + " ".join(f"{TIER_ROMAN[t]}:{n}" for t, n in sorted(by_tier.items())))
         if miss:
             print(f"      缺头像 {len(miss)}：{'、'.join(miss[:8])}")

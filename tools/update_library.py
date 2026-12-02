@@ -224,11 +224,29 @@ def snapshot_from_resource(res, raw_bytes, region="CN"):
 
 
 def resolve_stacks(snap):
-    """加层表暂不随版本自动重算（森空岛特质文本无统一格式），优先继承同赛季上一个快照"""
+    """加层表来源优先级：data/library/stacks/（tools/build_stacks.py 从 xlsx 生成）
+    → 同赛季上一个快照的 stacks。都没有就留空，页面只显示「无加层数据」。"""
+    stacks_dir = LIB / "stacks"
+    pool = []
+    if stacks_dir.exists():
+        for p in stacks_dir.glob("*.json"):
+            try:
+                obj = read_json(p)
+            except (OSError, ValueError):
+                continue
+            if obj.get("stacks"):
+                pool.append(obj)
+    if pool:
+        pool.sort(key=lambda o: o.get("generatedAt") or "", reverse=True)
+        obj = pool[0]
+        snap["stacks"] = obj["stacks"]
+        snap["stacksFrom"] = obj.get("key") or ""
+        return snap
+
     idx = read_json(INDEX) if INDEX.exists() else {"versions": []}
-    pool = [v for v in idx.get("versions", []) if v["key"] != snap["key"]]
-    pool.sort(key=lambda v: v.get("fetchedAt") or "", reverse=True)
-    for v in pool:
+    others = [v for v in idx.get("versions", []) if v["key"] != snap["key"]]
+    others.sort(key=lambda v: v.get("fetchedAt") or "", reverse=True)
+    for v in others:
         p = VER / f"{v['key']}.json"
         if not p.exists():
             continue

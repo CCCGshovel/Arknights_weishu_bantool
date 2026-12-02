@@ -9,7 +9,7 @@
       "versionId": "V3_1",
       "fetchedAt": "2026-12-01 00:00",
       "operators": 143,
-      "bytes": 70340,
+      "bytes": 70358,
       "origin": "bootstrap"
     },
     {
@@ -21,7 +21,7 @@
       "phaseName": "序列I",
       "fetchedAt": "2026-12-02 12:29",
       "operators": 144,
-      "bytes": 82420,
+      "bytes": 82425,
       "origin": "remote"
     }
   ],

@@ -192,6 +192,10 @@ MANUAL = """\
 更新数据：游戏更新后，先跑一次  python tools/update_library.py  抓新版本，
           再跑  python tools/build_dataset.py  重新生成页面数据即可。
           数据版本下拉会在内嵌 2 版以上时自动出现。
+盟约加层表：不在森空岛接口里，来自本地 卫戍协议_盟约层数表.xlsx，
+          由 python tools/build_stacks.py 转成带文件指纹的数据文件；
+          改了 xlsx 后先跑 build_stacks.py --check 看是否过期，再重新生成。
+自检：python tools/check_library.py --stacks 会检查库清单、快照、加层表是否自洽。
 游戏本体更新后数据可能过期，以游戏内实际为准。
 
 【免责】
